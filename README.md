@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://sky-cast-topaz.vercel.app/"><strong>Live demo</strong></a> ·
+  <a href="https://skycast.sumitdev.xyz/"><strong>Live demo</strong></a> ·
   <a href="#getting-started">Run it locally</a> ·
   <a href="#deploying-to-vercel">Deploy</a>
 </p>
