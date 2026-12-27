@@ -72,3 +72,29 @@ test('fetchForecast with fresh skips the cache', async () => {
   await fetchForecast('fresh-test-city', { fresh: true });
   expect(f).toHaveBeenCalledTimes(2);
 });
+
+test('a host with no API route (answers with the HTML page) gives a clear error and is not cached', async () => {
+  const html = vi.fn(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => {
+      throw new SyntaxError('Unexpected token < in JSON');
+    },
+  }));
+  vi.stubGlobal('fetch', html);
+  await expect(fetchForecast('no-api-host')).rejects.toThrow('unexpected response');
+  await expect(fetchForecast('no-api-host')).rejects.toThrow('unexpected response');
+  expect(html).toHaveBeenCalledTimes(2);
+});
+
+test('a JSON body that is not a forecast is rejected instead of crashing the app', async () => {
+  vi.stubGlobal('fetch', respond(200, {}));
+  await expect(fetchForecast('empty-object')).rejects.toThrow('unexpected response');
+  vi.stubGlobal('fetch', respond(200, { location: { name: 'X' }, current: {}, days: [] }));
+  await expect(fetchForecast('half-model')).rejects.toThrow('unexpected response');
+});
+
+test('searchPlaces rejects a body that is not a list', async () => {
+  vi.stubGlobal('fetch', respond(200, { not: 'a list' }));
+  await expect(searchPlaces('pune')).rejects.toThrow('unexpected response');
+});

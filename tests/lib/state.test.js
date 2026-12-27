@@ -65,3 +65,12 @@ test('findSaved matches by nearby coordinates', async () => {
 test('locationQuery falls back to the place name', () => {
   expect(locationQuery({ name: 'Pune' })).toBe('Pune');
 });
+
+test('cache keeps only the most recent entries', () => {
+  const cache = createCache(600_000, () => 0, 2);
+  cache.set('a', 1);
+  cache.set('b', 2);
+  cache.set('c', 3);
+  expect(cache.get('a')).toBeUndefined();
+  expect([cache.get('b'), cache.get('c')]).toEqual([2, 3]);
+});

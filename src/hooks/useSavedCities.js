@@ -6,6 +6,5 @@ export function useSavedCities() {
   const [cities, setCities] = usePersistentState('skycast.saved', []);
   const add = useCallback((city) => setCities((list) => addCity(list, city)), [setCities]);
   const remove = useCallback((id) => setCities((list) => removeCity(list, id)), [setCities]);
-  const has = useCallback((id) => cities.some((c) => c.id === id), [cities]);
-  return { cities, add, remove, has };
+  return { cities, add, remove };
 }

@@ -29,7 +29,7 @@ export default defineConfig([
   },
   {
     // Server-side and tooling code runs on Node.
-    files: ['api/**/*.js', 'vite.config.js', 'vite-plugin-*.js', 'vitest.config.js', 'tests/**/*.js'],
+    files: ['api/**/*.js', 'server/**/*.js', 'vite.config.js', 'vite-plugin-*.js', 'vitest.config.js', 'tests/**/*.js'],
     languageOptions: { globals: { ...globals.node } },
   },
 ])

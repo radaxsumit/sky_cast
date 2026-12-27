@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { applyScenePreview } from '../scene/preview.js';
 import { resolveScene } from '../scene/resolveScene.js';
 
-// Neutral pre-load sky (a calm blue hour) shown before the first forecast arrives.
+// Neutral scene used before the first forecast arrives.
 const NEUTRAL = {
   minutesNow: 1100,
   sunriseMin: 400,
@@ -10,7 +10,6 @@ const NEUTRAL = {
   isDay: false,
   code: 1003,
   text: '',
-  cloud: 30,
 };
 
 export function sceneInputFrom(data, minutesNow) {
@@ -23,8 +22,6 @@ export function sceneInputFrom(data, minutesNow) {
     isDay: data.current.isDay,
     code: data.current.code,
     text: data.current.text,
-    cloud: data.current.cloud,
-    moonPhase: today.astro.moonPhase,
   };
 }
 

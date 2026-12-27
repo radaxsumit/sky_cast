@@ -5,6 +5,8 @@ import { createCache } from '../lib/cache.js';
 const forecastCache = createCache(600_000);
 const inFlight = new Map();
 
+const BAD_RESPONSE = 'The weather service sent an unexpected response. Please try again.';
+
 async function getJson(url) {
   let res;
   try {
@@ -12,10 +14,15 @@ async function getJson(url) {
   } catch {
     throw new Error('Network error. Check your connection and try again.');
   }
-  const body = await res.json().catch(() => ({}));
+  const body = await res.json().catch(() => null);
   if (!res.ok) throw new Error(body?.error ?? 'Something went wrong fetching the weather.');
+  // A host without the /api routes answers with its home page (HTML, status 200): not JSON, so not usable.
+  if (body === null) throw new Error(BAD_RESPONSE);
   return body;
 }
+
+// Never trust the network: a body that isn't the shape the screens read would crash them.
+const isForecast = (m) => Boolean(m?.location?.tzId && m.current && Array.isArray(m.days) && m.days.length > 0);
 
 export function fetchForecast(query, { fresh = false } = {}) {
   const q = query.trim();
@@ -27,6 +34,7 @@ export function fetchForecast(query, { fresh = false } = {}) {
 
   const request = getJson(`/api/weather?${new URLSearchParams({ q })}`)
     .then((model) => {
+      if (!isForecast(model)) throw new Error(BAD_RESPONSE);
       forecastCache.set(key, model);
       return model;
     })
@@ -38,5 +46,7 @@ export function fetchForecast(query, { fresh = false } = {}) {
 export async function searchPlaces(q) {
   const text = q.trim();
   if (text.length < 2) return [];
-  return getJson(`/api/search?${new URLSearchParams({ q: text })}`);
+  const places = await getJson(`/api/search?${new URLSearchParams({ q: text })}`);
+  if (!Array.isArray(places)) throw new Error(BAD_RESPONSE);
+  return places;
 }

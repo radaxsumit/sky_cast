@@ -24,10 +24,10 @@ test('rain intensities', () => {
 test('snow, sleet, thunder', () => {
   expect(conditionInfo(1225)).toMatchObject({ group: 'snow', precip: 'snow', intensity: 1 });
   expect(conditionInfo(1207).precip).toBe('sleet');
-  expect(conditionInfo(1276)).toMatchObject({ group: 'thunder', lightning: true, precip: 'rain' });
-  expect(conditionInfo(1087)).toMatchObject({ group: 'thunder', lightning: true, precip: 'none' });
+  expect(conditionInfo(1276)).toMatchObject({ group: 'thunder', precip: 'rain' });
+  expect(conditionInfo(1087)).toMatchObject({ group: 'thunder', precip: 'none' });
 });
 
 test('unknown code falls back to cloudy', () => {
-  expect(conditionInfo(9999)).toMatchObject({ group: 'cloudy', precip: 'none', lightning: false });
+  expect(conditionInfo(9999)).toMatchObject({ group: 'cloudy', precip: 'none' });
 });

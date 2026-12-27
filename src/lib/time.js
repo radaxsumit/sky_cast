@@ -25,10 +25,6 @@ export function weekdayShort(date) {
   return WEEKDAYS[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()];
 }
 
-export function formatLocalTime(epochSec, tzId, opts = { hour: 'numeric', minute: '2-digit' }) {
-  return new Intl.DateTimeFormat('en-US', { timeZone: tzId, ...opts }).format(new Date(epochSec * 1000));
-}
-
 export function minutesInZone(date, tzId) {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: tzId,

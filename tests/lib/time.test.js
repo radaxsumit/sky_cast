@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { parseClock, localMinutes, weekdayShort, currentHourIndex, formatLocalTime } from '../../src/lib/time.js';
+import { parseClock, localMinutes, weekdayShort, currentHourIndex } from '../../src/lib/time.js';
 import { convertTemp, convertWind } from '../../src/lib/units.js';
 
 test('parseClock', () => {
@@ -21,13 +21,6 @@ test('localMinutes and currentHourIndex', () => {
 test('weekdayShort is timezone-safe', () => {
   expect(weekdayShort('2026-11-23')).toBe('Mon');
   expect(weekdayShort('2026-11-25')).toBe('Wed');
-});
-
-test('formatLocalTime uses the city timezone', () => {
-  // 2026-11-23 13:00 UTC
-  const epoch = Date.UTC(2026, 10, 23, 13, 0) / 1000;
-  expect(formatLocalTime(epoch, 'Asia/Kolkata', { hour: '2-digit', minute: '2-digit', hour12: false })).toBe('18:30');
-  expect(formatLocalTime(epoch, 'America/Los_Angeles', { hour: '2-digit', minute: '2-digit', hour12: false })).toBe('05:00');
 });
 
 test('unit conversion rounds', () => {

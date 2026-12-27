@@ -5,6 +5,7 @@ import { normalizeForecast } from '../../src/lib/normalize.js';
 
 const BASE = 'https://api.weatherapi.com/v1';
 const MAX_QUERY_LENGTH = 100;
+const UPSTREAM_TIMEOUT_MS = 8000;
 const CACHE_HEADER = 'public, s-maxage=300, stale-while-revalidate=600';
 // Letters (any language), digits, spaces and the punctuation real place names, ids and coordinates use.
 const SAFE_QUERY = /^[\p{L}\p{M}\p{N} .,'’:()-]+$/u;
@@ -57,9 +58,9 @@ const json = (status, body, headers = {}) => ({
  * @param {'weather'|'search'} kind
  * @param {Record<string, unknown>} params  request query (only `q` is used)
  * @param {string|undefined} key            WEATHER_API_KEY from the server environment
- * @param {{ fetchImpl?: typeof fetch, headers?: Record<string,string>, ip?: string, limiter?: ReturnType<typeof createRateLimiter> }} [opts]
+ * @param {{ fetchImpl?: typeof fetch, headers?: Record<string,string>, ip?: string, limiter?: ReturnType<typeof createRateLimiter>, timeoutMs?: number }} [opts]
  */
-export async function handleProxy(kind, params, key, { fetchImpl = fetch, headers = {}, ip, limiter } = {}) {
+export async function handleProxy(kind, params, key, { fetchImpl = fetch, headers = {}, ip, limiter, timeoutMs = UPSTREAM_TIMEOUT_MS } = {}) {
   const endpoint = ENDPOINTS[kind];
   if (!endpoint) return json(404, { error: 'Not found' });
 
@@ -82,7 +83,7 @@ export async function handleProxy(kind, params, key, { fetchImpl = fetch, header
 
   let res;
   try {
-    res = await fetchImpl(buildUpstreamUrl(kind, q, key));
+    res = await fetchImpl(buildUpstreamUrl(kind, q, key), { signal: AbortSignal.timeout(timeoutMs) });
   } catch {
     return json(502, { error: 'Weather service unreachable' });
   }
@@ -97,6 +98,8 @@ export async function handleProxy(kind, params, key, { fetchImpl = fetch, header
     return json(res.status, { error: data?.error?.message ?? 'Weather service error' });
   }
 
+  if (data === null) return json(502, { error: 'Weather service returned an unexpected response' });
+
   try {
     return json(200, endpoint.shape(data), { 'Cache-Control': CACHE_HEADER });
   } catch {
@@ -104,8 +107,9 @@ export async function handleProxy(kind, params, key, { fetchImpl = fetch, header
   }
 }
 
-/** Client IP from standard proxy headers (Vercel sets x-forwarded-for). */
+/** Client IP from proxy headers. Behind Cloudflare, x-forwarded-for can be a shared Cloudflare address. */
 export function clientIp(headers, fallback = 'unknown') {
+  if (headers['cf-connecting-ip']) return headers['cf-connecting-ip'];
   const fwd = headers['x-forwarded-for'];
   return (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0].trim() || headers['x-real-ip'] || fallback;
 }

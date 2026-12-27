@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import fixture from '../fixtures/forecast.json';
-import { buildUpstreamUrl, createRateLimiter, handleProxy } from '../../api/_lib/weatherapi.js';
+import { buildUpstreamUrl, clientIp, createRateLimiter, handleProxy } from '../../api/_lib/weatherapi.js';
 
 const ok = (body) => async () => ({ ok: true, status: 200, json: async () => body });
 
@@ -114,4 +114,24 @@ test('rate limiter allows a burst, then answers 429 until the window passes', as
   expect((await handleProxy('search', { q: 'Pune' }, 'K', { fetchImpl: ok([]), ip: '5.6.7.8', limiter })).status).toBe(200);
   now = 60_001;
   expect((await call()).status).toBe(200);
+});
+
+test('a stalled upstream is given up on instead of piling up', async () => {
+  const stalled = (url, { signal } = {}) =>
+    new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason)));
+  const r = await handleProxy('weather', { q: 'Paris' }, 'K', { fetchImpl: stalled, timeoutMs: 20 });
+  expect(r.status).toBe(502);
+}, 1000);
+
+test('an unreadable upstream body is an error, not an empty cached result', async () => {
+  const broken = async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('bad'); } });
+  const r = await handleProxy('search', { q: 'Pune' }, 'K', { fetchImpl: broken });
+  expect(r.status).toBe(502);
+  expect(r.headers['Cache-Control']).toBeUndefined();
+});
+
+test('behind Cloudflare each visitor is identified by their own address', () => {
+  expect(clientIp({ 'cf-connecting-ip': '9.9.9.9', 'x-forwarded-for': '172.70.0.1' })).toBe('9.9.9.9');
+  expect(clientIp({ 'x-forwarded-for': '1.2.3.4, 10.0.0.1' })).toBe('1.2.3.4');
+  expect(clientIp({}, '5.5.5.5')).toBe('5.5.5.5');
 });

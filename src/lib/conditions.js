@@ -1,15 +1,14 @@
-// Groups WeatherAPI condition codes into the few visual "weather layers" the app draws.
+// Groups WeatherAPI condition codes into the few kinds of weather the app shows.
 // Codes: https://www.weatherapi.com/docs/weather_conditions.json
 
 const L = 0.35; // light / patchy
 const M = 0.7; // moderate
 const H = 1; // heavy
 
-const entry = (group, precip = 'none', intensity = 0, lightning = false) => ({
+const entry = (group, precip = 'none', intensity = 0) => ({
   group,
   precip,
   intensity,
-  lightning,
 });
 
 const TABLE = {
@@ -24,7 +23,7 @@ const TABLE = {
   1066: entry('snow', 'snow', L),
   1069: entry('sleet', 'sleet', L),
   1072: entry('sleet', 'sleet', L),
-  1087: entry('thunder', 'none', 0, true),
+  1087: entry('thunder', 'none', 0),
   1114: entry('snow', 'snow', M),
   1117: entry('snow', 'snow', H),
   1150: entry('drizzle', 'rain', L),
@@ -57,10 +56,10 @@ const TABLE = {
   1258: entry('snow', 'snow', M),
   1261: entry('sleet', 'sleet', L),
   1264: entry('sleet', 'sleet', M),
-  1273: entry('thunder', 'rain', L, true),
-  1276: entry('thunder', 'rain', H, true),
-  1279: entry('thunder', 'snow', L, true),
-  1282: entry('thunder', 'snow', H, true),
+  1273: entry('thunder', 'rain', L),
+  1276: entry('thunder', 'rain', H),
+  1279: entry('thunder', 'snow', L),
+  1282: entry('thunder', 'snow', H),
 };
 
 const FALLBACK = entry('cloudy');

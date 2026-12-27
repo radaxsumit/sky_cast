@@ -61,7 +61,7 @@
 - **Icons:** [Meteocons](https://meteocons.com/) animated weather icons (MIT, Bas Milius) and Lucide
 - **Fonts:** Bricolage Grotesque and Onest, self-hosted with Fontsource
 - **Data:** [WeatherAPI.com](https://www.weatherapi.com/), free plan with a 3-day forecast
-- **Hosting:** Vercel, with serverless functions for the API proxy
+- **Hosting:** Vercel (serverless functions) or any Docker host such as Dokploy (small Node server)
 - **Tests:** Vitest
 
 ## Getting started
@@ -96,6 +96,7 @@ npm run dev
 | `npm test` | Runs the unit tests |
 | `npm run lint` | Checks the code with ESLint |
 | `npm run build` | Builds the production bundle into `dist/` |
+| `npm start` | Serves the built app and the `/api` routes from `dist/` (what the Docker image runs) |
 
 > **Tip:** add `?scene=<phase>,<code>` to the URL to preview any photo, for example `?scene=night,1195` for heavy
 > rain at night. Phases are `dawn`, `day`, `golden`, `dusk` and `night`.
@@ -106,11 +107,35 @@ npm run dev
 2. In **Project → Settings → Environment Variables**, add `WEATHER_API_KEY` for **Production** and **Preview**.
 3. Deploy. Every push to `main` updates the live site, and every pull request gets its own preview link.
 
+## Deploying with Docker (Dokploy and others)
+
+SkyCast needs a small server for its `/api` routes, so it can't be deployed as plain static files. A host that only
+serves static files answers `/api/weather` with the home page, and the app shows **"Weather couldn't load"**. The
+included `Dockerfile` builds the app and runs `server/index.js`, which serves both.
+
+**In Dokploy**, open the application and set:
+
+1. **General → Build Type:** `Dockerfile`, Docker File `Dockerfile`, Context Path `.`
+2. **Environment:** `WEATHER_API_KEY=your_weatherapi_key` (a runtime variable, never baked into the image)
+3. **Domains:** your domain with **Container Port** `3000`
+4. Click **Deploy**.
+
+Check that it works: `https://your-domain/healthz` should say `ok`, and the site should show live weather.
+
+To try the image on your own machine:
+
+```bash
+docker build -t skycast .
+docker run --rm -p 3000:3000 -e WEATHER_API_KEY=your_weatherapi_key skycast
+```
+
+Then open http://localhost:3000.
+
 ## How the API key stays private
 
 The key never reaches the browser. The app only calls its own `/api/weather` and `/api/search` routes: Vercel
-functions in `api/` in production, and a small Vite middleware (`vite-plugin-weather-proxy.js`) during
-development. The proxy (`api/_lib/weatherapi.js`):
+functions in `api/` on Vercel, `server/` in Docker, and a small Vite middleware (`vite-plugin-weather-proxy.js`)
+during development, all sharing one proxy. The proxy (`api/_lib/weatherapi.js`):
 
 - adds the key on the server, so the Network tab never shows it or WeatherAPI's address,
 - returns only the fields the app uses (about 13 KB instead of WeatherAPI's 50 KB response),
@@ -126,6 +151,8 @@ doesn't send duplicate calls.
 
 ```
 api/                      Vercel functions and the shared proxy (api/_lib)
+server/                   Node server for Docker: serves dist/ and the /api routes
+Dockerfile                Two-stage image build for Dokploy and other Docker hosts
 public/                   App icons and web manifest
 src/
   app/                    App shell, hash routing, views: Today, Saved, Clock, Settings, Map (coming soon)

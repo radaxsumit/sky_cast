@@ -4,9 +4,12 @@ import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/onest';
 import './index.css';
 import App from './app/App.jsx';
+import { ErrorBoundary } from './components/ui/ErrorBoundary.jsx';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

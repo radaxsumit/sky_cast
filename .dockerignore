@@ -1,0 +1,23 @@
+# Never ship secrets or local state in the build context
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+.claude
+.superpowers
+.vscode
+.idea
+
+# Rebuilt inside the image
+node_modules
+dist
+
+# Not needed to build or run
+docs
+tests
+*.md
+LICENSE
+Dockerfile
+.dockerignore
+npm-debug.log*
